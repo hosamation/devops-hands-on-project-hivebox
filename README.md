@@ -68,3 +68,23 @@ Rules:
 - One phase, one pull request against main
 - Never push directly to main
 - Document as I go
+
+### Phase 2 - Basics, DevOps Core
+
+Goal: A versioned app in Docker that prints its version.
+
+App: app.py, version v0.0.1, Semantic Versioning.
+Run locally:
+  python3 app.py
+Expected output:
+  0.0.1
+
+Docker:
+  docker build -t hivebox:0.0.1 .
+  docker run --rm hivebox:0.0.1
+Expected output:
+  0.0.1
+
+Files:
+- app.py prints the current version and exits
+- Dockerfile uses python:3.12-slim, copies app.py to /app, runs python app.py
