@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase-*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pylint
+
+      - name: Lint Python with Pylint
+        run: pylint --disable=missing-module-docstring,missing-function-docstring app.py test_app.py
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Build Docker image
+        run: docker build -t hivebox:0.1.0 .
+
+      - name: Run container and check /version
+        run: |
+          docker run -d --name hivebox -p 8000:8000 hivebox:0.1.0
+          sleep 3
+          curl -f http://127.0.0.1:8000/version | grep '"version":"0.1.0"'
+          docker rm -f hivebox

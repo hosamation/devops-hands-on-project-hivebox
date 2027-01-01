@@ -88,3 +88,55 @@ Expected output:
 Files:
 - app.py prints the current version and exits
 - Dockerfile uses python:3.12-slim, copies app.py to /app, runs python app.py
+
+### Phase 3 - Start, Laying the Base
+
+Goal: A real API with tests and CI.
+
+Stack: Python, FastAPI, Uvicorn, Docker, GitHub Actions.
+Version: v0.1.0
+
+Endpoints:
+- GET /version returns the version of the deployed app.
+  Example: {"version":"0.1.0"}
+- GET /temperature returns the current average temperature in °C
+  from the 3 senseBoxes, using only measurements no older than 1 hour.
+  Example: {"temperature":3.53,"unit":"°C","sensors":3}
+  If no senseBox has fresh data, it returns 503.
+
+senseBox IDs:
+- 5eba5fbad46fb8001b799786
+- 5c21ff8f919bf8001adf2488
+- 5ade1acf223bd80019a1011c
+Data source: openSenseMap API, https://api.opensensemap.org/boxes/<senseBoxId>
+
+Run locally:
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  uvicorn app:app --reload
+Then:
+  curl http://127.0.0.1:8000/version
+  curl http://127.0.0.1:8000/temperature
+
+Run with Docker:
+  docker build -t hivebox:0.1.0 .
+  docker run --rm -p 8000:8000 hivebox:0.1.0
+Then the same two curl commands above.
+
+Tests:
+  pytest -v
+Tests cover /version, the /temperature average, and the
+no-fresh-data case. External senseBox calls are faked in tests,
+so tests do not depend on live sensors.
+
+CI, GitHub Actions (.github/workflows/ci.yml):
+- Hadolint lints the Dockerfile
+- Pylint lints app.py and test_app.py
+- pytest runs the unit tests
+- Docker image is built
+- Container is started and CI calls /version,
+  checking it returns 0.1.0
+
+Commits follow Conventional Commits, for example:
+  feat: add Phase 3 API with tests and CI
